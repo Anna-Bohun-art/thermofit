@@ -1,4 +1,4 @@
-import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from 'recharts'
 import type { FitResult } from './api'
 import { fmt } from './format'
 
@@ -29,13 +29,15 @@ export function FitChart({ result, xLabel, yLabel }: Props) {
         <span><span className="dot" style={{ background: 'var(--data)' }} />data</span>
         <span><span className="dot" style={{ background: 'var(--fit)' }} />fit</span>
       </div>
-      <h3 style={{ margin: '16px 0 4px', fontSize: '1rem' }}>Residuals</h3>
+      <h3 className="sub-h">Residuals</h3>
+      <p className="hint">Difference between data and fit. Points scattered evenly around zero mean a good fit.</p>
       <div role="img" aria-label="Residuals" style={{ height: 140 }}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={resid} margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
             <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" />
             <XAxis type="number" dataKey="x" domain={['dataMin', 'dataMax']} tickFormatter={tick} stroke="var(--muted)" />
             <YAxis type="number" dataKey="r" tickFormatter={tick} width={64} stroke="var(--muted)" />
+            <ReferenceLine y={0} stroke="var(--muted)" />
             <Scatter dataKey="r" fill="var(--accent)" fillOpacity={0.6} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>

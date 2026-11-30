@@ -17,8 +17,8 @@ def test_top_k_orders_by_cosine():
 def test_prompt_contains_numbers_sources_and_rules():
     fit = {"model": "two_state", "params": [{"name": "Tm", "value": 61.2, "unit": "degC"}]}
     chunks = [{"id": "doc#0", "heading": "A", "text": "Two-state model ..."}]
-    system, user = core.build_prompt(fit, "Was bedeutet Tm?", chunks)
-    assert "61.2" in user and "doc#0" in user and "Was bedeutet Tm?" in user
+    system, user = core.build_prompt(fit, "What does Tm mean?", chunks)
+    assert "61.2" in user and "doc#0" in user and "What does Tm mean?" in user
     assert core.NO_BASIS in system
 
 
@@ -29,7 +29,7 @@ def test_prompt_rounds_numbers_and_shows_uncertainty():
         "r2": 0.99871,
         "rmse": None,
     }
-    _, user = core.build_prompt(fit, "Was bedeutet Tm?", [])
+    _, user = core.build_prompt(fit, "What does Tm mean?", [])
     assert "Tm = 45.33 ± 0.2137 degC" in user
     assert "45.3318" not in user
     assert "R² = 0.9987" in user

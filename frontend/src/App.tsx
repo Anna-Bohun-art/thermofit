@@ -59,10 +59,13 @@ export default function App() {
 
   return (
     <main className="app">
-      <h1>ThermoFit</h1>
-      <p className="sub">Protein thermal-stability curve fitting (DSC) with parameter uncertainties.</p>
+      <header className="top">
+        <h1>ThermoFit</h1>
+        <p className="sub">Fit protein thermal-stability curves (DSC) and get every parameter with its uncertainty.</p>
+      </header>
 
-      <section className="card">
+      <section className="card" aria-label="Data and settings">
+        <h2>1 · Choose analysis and settings</h2>
         <div className="row">
           <label>Analysis
             <select value={analysis} onChange={(e) => changeAnalysis(e.target.value as Analysis)}>
@@ -86,9 +89,10 @@ export default function App() {
             </label>
           )}
         </div>
-        <p style={{ color: 'var(--muted)', fontSize: '.88rem' }}>{meta.hint}</p>
+        <p className="hint">{meta.hint}</p>
+        <h2>2 · Load your data</h2>
         <div className="row">
-          <label className="filebtn" style={{ cursor: 'pointer' }}>
+          <label className="filebtn">
             {file ? file.name : 'Choose CSV file…'}
             <input type="file" accept=".csv,.txt,text/csv" hidden aria-label="CSV file"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
@@ -96,6 +100,9 @@ export default function App() {
           <button className="primary" disabled={!file || busy} onClick={() => file && fit(file, file.name.endsWith('_SIMULATED.csv') ? { text: 'Simulated demo data – not a measurement.', kind: 'sim' } : null)}>
             {busy ? 'Fitting…' : 'Fit'}
           </button>
+        </div>
+        <h2>Or try an example</h2>
+        <div className="row">
           <button disabled={busy} onClick={() => onDemo()}>Load simulated demo</button>
           {analysis === 'dsc_irreversible' && (<>
             <button disabled={busy} onClick={() => onDemo('thesis_fe_0p5')}>Thesis curve: Fe-AK 0.5 K/min</button>
@@ -111,9 +118,15 @@ export default function App() {
 
       {error && <div className="err" role="alert">{error}</div>}
 
+      {!result && !error && !busy && (
+        <section className="card empty">
+          <p>No fit yet. Upload a CSV file and press <strong>Fit</strong>, or load an example above to see how it works.</p>
+        </section>
+      )}
+
       {result && (
         <section className="card" aria-live="polite">
-          {banner && <div className="warn" style={{ marginBottom: 12 }} data-testid="banner">{banner.text}</div>}
+          {banner && <div className="warn banner" data-testid="banner">{banner.text}</div>}
           <FitChart result={result} xLabel={meta.x} yLabel={meta.y} />
           {(() => {
             const shown = result.params.map(displayParam)
@@ -138,18 +151,18 @@ export default function App() {
             )
             return (
               <>
-                <h3 style={{ margin: '16px 0 4px', fontSize: '1rem' }}>Result</h3>
+                <h2>Result</h2>
                 {summary && <p className="plain" data-testid="summary">{summary}</p>}
-                <table>{head}<tbody>{rows(main)}</tbody></table>
+                <div className="table-wrap"><table>{head}<tbody>{rows(main)}</tbody></table></div>
                 <div className="stats">
-                  <span>Match with the data: R² = {fmt(result.r2, 5)} (1 would be perfect)</span>
-                  <span>Typical deviation: {fmt(result.rmse)}</span>
-                  <span>Data points: {result.n_points}</span>
+                  <span className="stat">Match with the data: R² = {fmt(result.r2, 5)} (1 would be perfect)</span>
+                  <span className="stat">Typical deviation: {fmt(result.rmse)}</span>
+                  <span className="stat">Data points: {result.n_points}</span>
                 </div>
                 {advanced.length > 0 && (
                   <details className="advanced">
                     <summary>Fit details (instrument baseline)</summary>
-                    <table>{head}<tbody>{rows(advanced)}</tbody></table>
+                    <div className="table-wrap"><table>{head}<tbody>{rows(advanced)}</tbody></table></div>
                   </details>
                 )}
               </>

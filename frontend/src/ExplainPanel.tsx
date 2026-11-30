@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { explainFit, type Explanation, type FitResult } from './api'
 
 const EXAMPLES = [
-  'Was bedeutet Tm in meinem Fit?',
-  'Wie verlässlich ist dieser Fit?',
-  'Warum ist der Fit hier ein irreversibles bzw. reversibles Modell?',
+  'What does Tm mean in my fit?',
+  'How reliable is this fit?',
+  'Why is a reversible or irreversible model used here?',
 ]
 
 export function ExplainPanel({ result }: { result: FitResult }) {
@@ -25,24 +25,25 @@ export function ExplainPanel({ result }: { result: FitResult }) {
   }
 
   return (
-    <section className="card" aria-label="Fit erklären">
-      <h3 style={{ margin: '0 0 8px', fontSize: '1rem' }}>Fit erklären</h3>
-      <div className="row">
-        {EXAMPLES.map((q) => <button key={q} disabled={busy} onClick={() => ask(q)}>{q}</button>)}
+    <section className="card" aria-label="Explain this fit">
+      <h2>Explain this fit</h2>
+      <p className="hint">Ask a question about your result. Answers are based only on the ThermoFit knowledge base.</p>
+      <div className="chips">
+        {EXAMPLES.map((q) => <button key={q} className="chip" disabled={busy} onClick={() => ask(q)}>{q}</button>)}
       </div>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); ask(question) }}>
-        <input type="text" value={question} maxLength={300} placeholder="Eigene Frage …"
-          aria-label="Frage zum Fit" onChange={(e) => setQuestion(e.target.value)} style={{ flex: 1 }} />
-        <button className="primary" disabled={busy || question.trim().length < 3}>{busy ? 'Denke nach …' : 'Fragen'}</button>
+      <form className="row ask" onSubmit={(e) => { e.preventDefault(); ask(question) }}>
+        <input type="text" value={question} maxLength={300} placeholder="Or type your own question…"
+          aria-label="Question about the fit" onChange={(e) => setQuestion(e.target.value)} />
+        <button className="primary" disabled={busy || question.trim().length < 3}>{busy ? 'Thinking…' : 'Ask'}</button>
       </form>
-      {busy && <p style={{ color: 'var(--muted)', fontSize: '.88rem' }}>Falls das Backend schlief, dauert die erste Antwort bis zu einer Minute („Backend wacht auf …“).</p>}
+      {busy && <p className="hint" role="status">If the backend was asleep, the first answer can take up to a minute (“waking up the backend…”).</p>}
       {error && <div className="err" role="alert">{error}</div>}
       {answer && (
-        <div aria-live="polite">
+        <div aria-live="polite" className="answer">
           <p className="plain" data-testid="answer">{answer.answer}</p>
           {answer.sources.map((s) => (
             <details key={s.id} className="advanced">
-              <summary>Quelle: {s.heading} <code>{s.id}</code></summary>
+              <summary>Source: {s.heading} <code>{s.id}</code></summary>
               <p>{s.text}</p>
             </details>
           ))}

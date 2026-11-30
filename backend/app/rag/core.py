@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 
-NO_BASIS = "Dazu habe ich keine Grundlage in meiner Wissensbasis."
+NO_BASIS = "I have no basis for that in my knowledge base."
 
 
 def chunk_markdown(text: str, source: str, max_chars: int = 1800) -> list[dict]:
@@ -17,7 +17,7 @@ def chunk_markdown(text: str, source: str, max_chars: int = 1800) -> list[dict]:
     Idea: split at '#'/'##' headings, keep the heading as metadata, split overly long
     sections at paragraph boundaries.
     """
-    chunks = []      # the finished chunks (our result)
+    chunks = []      # the finished chunks (result)
     heading = ""     # the heading we are currently under
     buffer = []      # lines of the current section, collected so far
 
@@ -78,11 +78,6 @@ def top_k(query_vec: np.ndarray, matrix: np.ndarray, k: int = 4) -> list[tuple[i
     return [(int(i), float(scores[i])) for i in best]
 
 
-def _fmt(value: float) -> str:
-    """4 significant digits: 45.33182019185409 -> '45.33', 0.000123456 -> '0.0001235'."""
-    return f"{value:.4g}"
-
-
 def build_prompt(fit_result: dict, question: str, chunks: list[dict]) -> tuple[str, str]:
     """Return (system, user) for the LLM.
 
@@ -91,38 +86,29 @@ def build_prompt(fit_result: dict, question: str, chunks: list[dict]) -> tuple[s
     Fit result goes in directly (no retrieval); chunks are listed with their ids.
     """
     system = (
-        "Du erklärst die Ergebnisse einer thermischen Entfaltungskurve (Thermofit).\n"
-        "Regeln:\n"
-        "1. Zahlen nimmst du ausschließlich aus dem FIT-ERGEBNIS. Erfinde keine Werte.\n"
-        "2. Erkläre nur mit Hilfe der QUELLEN. Kein Wissen von außerhalb.\n"
-        "3. Belege Aussagen aus den QUELLEN mit der Chunk-ID in eckigen Klammern, z. B. [doc#0]. "
-        "Das FIT-ERGEBNIS ist keine Quelle und bekommt keine Klammer.\n"
-        "4. Gib Zahlen so an, wie sie im FIT-ERGEBNIS stehen (nicht neu runden oder umrechnen).\n"
-        f'5. Wenn die Quellen die Frage nicht abdecken, antworte genau: "{NO_BASIS}"'
+        "You explain the results of a thermal unfolding curve fit (ThermoFit). "
+        "Always answer in English.\n"
+        "Rules:\n"
+        "1. Take numbers only from the FIT RESULT. Do not invent values.\n"
+        "2. Explain only with the help of the SOURCES. No outside knowledge.\n"
+        "3. After each statement, name the source in square brackets, e.g. [doc#0].\n"
+        f'4. If the sources do not cover the question, answer exactly: "{NO_BASIS}"'
     )
 
-    # one line per parameter: "- Tm = 61.2 ± 0.3 degC" (± only if the fit gave an uncertainty)
-    param_lines = []
-    for p in fit_result["params"]:
-        line = f"- {p['name']} = {_fmt(p['value'])}"
-        if p.get("stderr") is not None:
-            line += f" ± {_fmt(p['stderr'])}"
-        param_lines.append(f"{line} {p['unit']}".rstrip())
-
-    # fit quality, if present
-    for key, label in (("r2", "R²"), ("rmse", "RMSE")):
-        if fit_result.get(key) is not None:
-            param_lines.append(f"- {label} = {_fmt(fit_result[key])}")
+    # one line per parameter: "- Tm = 61.2 degC"
+    param_lines = [
+        f"- {p['name']} = {p['value']} {p['unit']}" for p in fit_result["params"]
+    ]
     # one block per chunk: "[doc#0] (A)" + the text
     source_blocks = [
         f"[{c['id']}] ({c['heading']})\n{c['text']}" for c in chunks
     ]
 
     user = (
-        f"FIT-ERGEBNIS (Modell: {fit_result['model']}):\n"
+        f"FIT RESULT (model: {fit_result['model']}):\n"
         + "\n".join(param_lines)
-        + "\n\nQUELLEN:\n"
+        + "\n\nSOURCES:\n"
         + "\n\n".join(source_blocks)
-        + f"\n\nFRAGE: {question}"
+        + f"\n\nQUESTION: {question}"
     )
     return system, user

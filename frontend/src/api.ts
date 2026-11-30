@@ -64,7 +64,7 @@ export async function explainFit(fitResult: FitResult, question: string): Promis
     body: JSON.stringify({ fit_result: fitResult, question }),
   })
   const body = await res.json().catch(() => ({}))
-  if (res.status === 429) throw new Error('Zu viele Fragen – bitte kurz warten.')
+  if (res.status === 429) throw new Error('Too many questions – please wait a moment.')
   if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : `Request failed (${res.status})`)
   return body as Explanation
 }
