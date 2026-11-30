@@ -78,6 +78,11 @@ def top_k(query_vec: np.ndarray, matrix: np.ndarray, k: int = 4) -> list[tuple[i
     return [(int(i), float(scores[i])) for i in best]
 
 
+def _fmt(value: float) -> str:
+    """4 significant digits: 45.33182019185409 -> '45.33', 0.000123456 -> '0.0001235'."""
+    return f"{value:.4g}"
+
+
 def build_prompt(fit_result: dict, question: str, chunks: list[dict]) -> tuple[str, str]:
     """Return (system, user) for the LLM.
 
@@ -91,14 +96,24 @@ def build_prompt(fit_result: dict, question: str, chunks: list[dict]) -> tuple[s
         "Rules:\n"
         "1. Take numbers only from the FIT RESULT. Do not invent values.\n"
         "2. Explain only with the help of the SOURCES. No outside knowledge.\n"
-        "3. After each statement, name the source in square brackets, e.g. [doc#0].\n"
-        f'4. If the sources do not cover the question, answer exactly: "{NO_BASIS}"'
+        "3. Support statements from the SOURCES with the chunk id in square brackets, e.g. [doc#0]. "
+        "The FIT RESULT is not a source and gets no brackets.\n"
+        "4. Quote numbers exactly as they appear in the FIT RESULT (do not round again or convert).\n"
+        f'5. If the sources do not cover the question, answer exactly: "{NO_BASIS}"'
     )
 
-    # one line per parameter: "- Tm = 61.2 degC"
-    param_lines = [
-        f"- {p['name']} = {p['value']} {p['unit']}" for p in fit_result["params"]
-    ]
+    # one line per parameter: "- Tm = 61.2 ± 0.3 degC" (± only if the fit gave an uncertainty)
+    param_lines = []
+    for p in fit_result["params"]:
+        line = f"- {p['name']} = {_fmt(p['value'])}"
+        if p.get("stderr") is not None:
+            line += f" ± {_fmt(p['stderr'])}"
+        param_lines.append(f"{line} {p['unit']}".rstrip())
+
+    # fit quality, if present
+    for key, label in (("r2", "R²"), ("rmse", "RMSE")):
+        if fit_result.get(key) is not None:
+            param_lines.append(f"- {label} = {_fmt(fit_result[key])}")
     # one block per chunk: "[doc#0] (A)" + the text
     source_blocks = [
         f"[{c['id']}] ({c['heading']})\n{c['text']}" for c in chunks
